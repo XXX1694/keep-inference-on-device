@@ -1,0 +1,184 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+
+\newif\ifblind
+\blindfalse
+
+\begin{document}
+
+\title{Keep Personal Inference on the Device: Privacy Transformations for Hybrid On-Device/Cloud AI in Personal Finance}
+
+\ifblind
+\author{\IEEEauthorblockN{Anonymous Author}\IEEEauthorblockA{Affiliation withheld for review}}
+\else
+\author{\IEEEauthorblockN{Abzal Serikbay}
+\IEEEauthorblockA{Kazakh-British Technical University\\Almaty, Kazakhstan\\ab\_serikbay@kbtu.kz}}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Banking apps run machine-learning features such as transaction categorization, spending forecasts and fraud alerts, and a common design sends transactions to the cloud after coarsening the merchant, time and amount. We test whether such transformations protect users and whether they keep personal features usable. On an open simulation of card spending (4,000 users, about 2.45 million transactions per run, three seeds) we evaluate five data representations and Laplace local differential privacy (LDP) against four tasks and two attacks. Generalization alone does not protect users: with category, week and a five-level amount bucket, 16 known records re-identify 92.5\% of users, and the pseudonymous records reveal the top 10\% of healthcare spenders with AUC 0.999. LDP stops this attack (AUC 0.51 at $\varepsilon=1$ per month) but destroys personal utility: forecast error rises from a WAPE of 0.23 on the device to 15.4, and anomaly-detection AUC falls from 0.72 to 0.50. A 60\,KB INT8 merchant categorizer reaches 95.7\% accuracy on known merchants and 70.2\% on unseen ones. On a Pixel 8 Pro and an iPhone 17 it reproduces every reference prediction and categorizes a raw descriptor in a median of 3.1 and 1.5\,$\mu$s. Personal inference should stay on the device, and the cloud should receive only LDP aggregates.
+\end{abstract}
+
+\begin{IEEEkeywords}
+on-device machine learning, local differential privacy, re-identification, mobile banking, edge--cloud partitioning
+\end{IEEEkeywords}
+
+\section{Introduction}
+Card transactions record where a person shops, when and how much they spend. Four spatiotemporal points re-identify 90\% of people in three months of credit-card metadata \cite{demontjoye2015unique}, and sparse behavioral data resists naive anonymization \cite{narayanan2008robust}. At the same time, phones now run useful models locally \cite{apple2024foundation}, and splitting computation between device and cloud is well studied \cite{kang2017neurosurgeon,shi2016edge}. Yet many finance designs still send transformed user data to a server, assuming that coarsening merchants, times and amounts is protection enough. We test that assumption on the tasks a finance app actually runs.
+
+Our contributions are: (1) an open simulator of card spending with per-user profiles, merchant loyalty and noisy descriptors in Kazakhstani tenge (KZT); (2) measurements of re-identification and attribute inference across five representations and LDP budgets; (3) the utility cost of the same transformations for personal forecasting and anomaly detection; and (4) a 60\,KB on-device categorizer with Android and iOS benchmark apps, measured on two current phones. All data are synthetic; Section~\ref{sec:limits} discusses what this allows us to conclude.
+
+\section{Related Work}
+Neurosurgeon partitions DNN layers between phone and server for latency and energy \cite{kang2017neurosurgeon}, and edge computing frames the broader trade-off \cite{shi2016edge}; we study placement driven by privacy and personal utility instead. INT8 quantization \cite{jacob2018quantization} makes models fit mobile budgets, and linear models over hashed character n-grams are strong, cheap text classifiers \cite{weinberger2009feature,joulin2017bag}. $k$-anonymity \cite{sweeney2002kanonymity} generalizes quasi-identifiers until records hide in groups, but sparse behavioral data defeats it \cite{narayanan2008robust,demontjoye2015unique}. Differential privacy bounds what an output reveals about one person \cite{dwork2006calibrating,dwork2014algorithmic}; in the local model users randomize their own data \cite{kasiviswanathan2011what}, as in RAPPOR \cite{erlingsson2014rappor}. Federated learning keeps raw data local while training shared models \cite{mcmahan2017communication,kairouz2021advances}. PaySim simulates mobile-money fraud \cite{lopezrojas2016paysim}; our simulator models card spending with per-user profiles, so that personal baselines are meaningful.
+
+\section{System Model}
+\subsection{Tasks}
+Two tasks are \emph{personal}, depending on one user's history: a \emph{spend forecast} of next month's total, and \emph{personal anomaly detection} that scores each new transaction. Two are \emph{shared}: \emph{merchant categorization}, mapping a raw descriptor such as \texttt{POS SHOES 360 ALMATY LLP} to one of 15 categories, and a \emph{population benchmark} of mean monthly spend per category.
+
+\subsection{Representations}
+A transaction is $(u,m,t,a)$ with user, merchant, minute timestamp and amount. The server may receive: R0 raw $(m,t,a)$; R1 $(c(m),t,a)$ with the merchant replaced by its category; R1b merchant and day, no amount; R2 category, week and exact amount; R3 category, week and one of five amount buckets with edges at 1,000, 5,000, 20,000 and 100,000\,KZT; or LDP, a per-user monthly vector of spend per category. Records R0--R3 arrive under a stable pseudonym, since a personal cloud service needs one.
+
+For LDP, the device clips the month's vector $x \in \mathbb{R}_{\ge0}^{15}$ to $L_1$ norm $B$ and adds independent $\mathrm{Laplace}(2B/\varepsilon)$ noise per coordinate. Changing all of a user's transactions in a month moves the clipped vector by at most $2B$, so each release is $\varepsilon$-LDP \cite{dwork2006calibrating}, and twelve releases compose to $12\varepsilon$ per year. We use $B=1{,}000{,}000$\,KZT; 3.3\% of user-months exceed it.
+
+\subsection{Threat Model}
+The server is honest but curious. For \emph{re-identification}, the adversary knows $p$ of a target's records, for example from a merchant's own logs, and asks whether exactly one pseudonym holds all of them \cite{demontjoye2015unique}. For \emph{attribute inference}, the adversary wants to know whether a user is among the top 10\% of annual healthcare spenders.
+
+\section{Experimental Setup}
+\label{sec:setup}
+The simulator has 4,000 users, 3,000 merchants (200 per category), 5 cities and 360 days, producing $2{,}450{,}994 \pm 18{,}684$ transactions per run, about 51 per user-month. Each user has a home city, activity rate, income multiplier and Dirichlet category preferences; in each category they use two to five favourite merchants 80\% of the time. Amounts are log-normal around category medians scaled by income. Merchant names mix category words, generic tokens and cities, and 25\% borrow a word from another category; raw descriptors add bank prefixes, dropped characters and truncation. All results are means over seeds 0--2, with standard deviations where they are not negligible.
+
+\emph{Categorization.} Merchants are split 70/30. The model is softmax regression over hashed character 3-grams in 4,096 buckets, $L_2$-normalized \cite{weinberger2009feature}, trained on 10 noisy descriptors per training merchant and tested on new descriptors of seen and held-out (unseen) merchants. INT8 uses one symmetric scale per class.
+
+\emph{Forecast.} Predict month 12 from months 9--11 with the user's three-month mean, against the city mean and the mean of the user's own LDP releases. Metric: $\mathrm{WAPE}=\sum_u|\hat y_u-y_u|/\sum_u y_u$.
+
+\emph{Anomaly detection.} Months 1--10 are history and 11--12 are test, with injected transactions equal to 2\% of the test set, each copied from another user's test transactions, as when a stolen card buys someone else's typical purchases. The local score for a transaction in category $c$ at hour $h$ with amount $a$ is
+\begin{equation}
+s=-\log\hat p_u(c)-\log\hat p_u(h)+\frac{|\log(a+1)-\mu_{u,c}|}{\sigma_{u,c}},
+\end{equation}
+with the user's category and hour frequencies smoothed toward the population, and the mean and standard deviation (plus 0.1) of the user's log-amounts in $c$. The cloud score uses only what R3 and LDP give a server: the user's noisy category profile mixed with the population profile, and population amount buckets. Metric: ROC AUC.
+
+\emph{Attacks.} Unicity uses 1,000 targets and $p\in\{1,2,4,8,16\}$. Attribute inference ranks users by estimated healthcare spend, from R3 bucket midpoints or from noisy LDP coordinates.
+
+\section{Results}
+
+\subsection{Re-identification}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.6cm,xmode=log,log basis x=2,xlabel={Known records $p$},ylabel={Users re-identified},ymin=0,ymax=1.05,xtick={1,2,4,8,16},xticklabels={1,2,4,8,16},legend pos=south east,legend style={font=\scriptsize},tick label style={font=\scriptsize},label style={font=\small},grid=major]
+\addplot+[mark=*] table[x=p,y=R0raw,col sep=comma]{figures/unicity.csv};
+\addlegendentry{R0 raw}
+\addplot+[mark=square*] table[x=p,y=R1category,col sep=comma]{figures/unicity.csv};
+\addlegendentry{R1 category}
+\addplot+[mark=triangle*] table[x=p,y=R1bmerchantday,col sep=comma]{figures/unicity.csv};
+\addlegendentry{R1b merchant--day}
+\addplot+[mark=diamond*] table[x=p,y=R2catweek,col sep=comma]{figures/unicity.csv};
+\addlegendentry{R2 category--week}
+\addplot+[mark=o,thick] table[x=p,y=R3catweekbucket,col sep=comma]{figures/unicity.csv};
+\addlegendentry{R3 cat.--week--bucket}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of 1,000 target users uniquely identified from $p$ known records (mean of 3 seeds).}
+\label{fig:unicity}
+\end{figure}
+
+Fig.~\ref{fig:unicity} shows that replacing the merchant with a category protects nothing while exact time and amount remain: one R1 record identifies 99.5\% of users. With weeks instead of minutes (R2), two records identify 91.5\%. Only R3, which also buckets amounts, resists small $p$: no user is unique from one record and 3.0\% from four. But 8 records identify 38.0\% and 16 identify 92.5\%, about a third of one month's transactions. R3 has at most $15\cdot52\cdot5=3{,}900$ values, so at most 11.9 bits per record and 10.1 bits empirically, yet a year of records under one pseudonym is still a fingerprint.
+
+\subsection{Attribute Inference}
+Linked R3 records reveal heavy healthcare spenders almost perfectly, with AUC 0.9988 and balanced accuracy 96.8\%, because coarse amounts summed over a year estimate total spend well. With LDP the attack is near chance up to $\varepsilon=1$ per month (AUC 0.51) and reaches 0.54 at $\varepsilon=2$ and 0.66 at $\varepsilon=10$. Generalization fails on exactly the sensitive categories users care about, while LDP holds.
+
+\subsection{Utility of Personal Tasks}
+\begin{table}[t]
+\centering
+\caption{Personal tasks: local processing versus what a server can do (mean over 3 seeds).}
+\label{tab:utility}
+\begin{tabular}{lcc}
+\toprule
+Method & Forecast WAPE $\downarrow$ & Anomaly AUC $\uparrow$ \\
+\midrule
+Local, user's own history & $0.232$ & $0.723$ \\
+Population statistics & $0.599$ & $0.502$ \\
+Cloud, LDP, $\varepsilon=10$ & $1.56$ & $0.524$ \\
+Cloud, LDP, $\varepsilon=1$ & $15.39$ & $0.505$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:utility} shows the cost of moving personal tasks to the cloud. The local forecast is 2.6 times better than a city mean, while a forecast from the user's own LDP releases is worse than predicting zero at any $\varepsilon\le10$: noise of scale $2B/\varepsilon$ dwarfs one user's month. The local anomaly score reaches AUC $0.723\pm0.004$, while the cloud score stays between 0.50 and 0.52, no better than population statistics. The injected purchases are ordinary for the population and unusual only for the user, so only the user's history can flag them. The local detector is deliberately simple; stronger detectors would widen the gap, because the server lacks information, not model capacity.
+
+\subsection{Population Analytics}
+Shared statistics are where LDP belongs. With 4,000 users the per-category mean has relative $L_1$ error $0.42\pm0.06$ at $\varepsilon=1$ and $0.058\pm0.011$ at $\varepsilon=10$. From the Laplace variance, the error at $\varepsilon=1$ falls to 9.5\% with $10^5$ users and 3.0\% with $10^6$, a size within reach of a national bank. Clipping adds a bias of $4.0\pm0.1\%$, which a bank can tune through $B$. LDP is also cheap to send: one 15-value vector is 60 bytes per user-month, against about 2.3\,KB of raw records.
+
+\subsection{Local Categorization}
+\begin{table}[t]
+\centering
+\caption{Merchant categorizer (mean $\pm$ SD over 3 seeds).}
+\label{tab:cat}
+\begin{tabular}{lcc}
+\toprule
+ & FP32 & INT8 \\
+\midrule
+Accuracy, seen merchants & $95.70\pm0.34\%$ & $95.70\pm0.32\%$ \\
+Accuracy, unseen merchants & $70.19\pm0.56\%$ & $70.21\pm0.55\%$ \\
+Agreement with FP32 & -- & $99.79$--$99.93\%$ \\
+Size & 245,820\,B & 61,560\,B \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cat} shows that a model with 61,455 parameters categorizes known merchants almost perfectly and three in ten unseen merchants wrongly, partly by construction, since a quarter of names borrow a word from another category. INT8 changes fewer than 0.3\% of predictions and cuts the size fourfold. The model holds no user data, so it can be trained in the cloud on merchant lists and shipped to the device; only descriptors stay local.
+
+\subsection{On-Device Cost}
+\label{sec:device}
+\begin{table}[t]
+\centering
+\caption{Median latency per call in $\mu$s, mean of three runs per phone. Each run times every call over 5 rounds of 2,000 descriptors.}
+\label{tab:device}
+\begin{tabular}{lrr}
+\toprule
+Operation & Pixel 8 Pro & iPhone 17 \\
+\midrule
+Featurize descriptor & 2.59 & 1.54 \\
+Sparse INT8 product & 0.61 & 0.21 \\
+End to end (string to class) & 3.07 & 1.51 \\
+Dense FP32 product & 87.66 & 4.99 \\
+Dense INT8 product & 85.08 & 42.21 \\
+Anomaly profile, per user & 0.16 & 0.40 \\
+Anomaly score, per transaction & 0.05 & $<0.042^{\mathrm{a}}$ \\
+LDP release, per month & 1.02 & 0.42 \\
+\bottomrule
+\multicolumn{3}{l}{\footnotesize $^{\mathrm{a}}$Below the clock resolution; every run reported zero.}
+\end{tabular}
+\end{table}
+
+We ran our benchmark apps three times each on a Pixel 8 Pro (Android 17, Java, scalar loops, compiled ahead of time) and an iPhone 17 (iOS 27.2, Swift, Accelerate for the dense FP32 product), on one CPU core with no ML runtime. In all six runs the FP32 and INT8 predictions matched the Python reference on all 2,000 test descriptors, and the anomaly score reproduced the reference AUC of 0.6981 on 21,472 test transactions. Table~\ref{tab:device} shows that categorizing a raw descriptor takes 3.07\,$\mu$s on the Pixel and 1.51\,$\mu$s on the iPhone, several hundred thousand descriptors per second. Featurization dominates; sparsity matters more than quantization, as the dense product over all 4,096 buckets costs about 140 times the sparse INT8 one on the Pixel. With scalar loops dense INT8 is no faster than FP32, so INT8's benefit here is the smaller model. Anomaly scoring and LDP release take about a microsecond or less. Because the apps differ in language and libraries, the table compares two implementations, not the phones' hardware.
+
+\section{Discussion}
+The results suggest a placement rule simpler than a learned partitioning policy. A task whose output depends on one user's history runs on the device. A task that needs population knowledge either ships a model to the device, as with categorization, or collects LDP aggregates, as with the benchmark. Raw or generalized records do not leave the device: in our simulation no generalized representation gives both protection and personal utility. R3 does stop casual single-record matching, but the pseudonym that a personal cloud service needs is exactly what lets an adversary link records over time. Keeping inference local moves some risk to the phone, where models can be extracted \cite{zhou2024investigating}; here the shared model holds no user data and personal statistics stay in the app's sandbox. Where a shared model must learn from personal data, federated learning with secure aggregation is the natural extension \cite{bonawitz2017practical,kairouz2021advances}.
+
+\section{Limitations}
+\label{sec:limits}
+All data are synthetic. Real spending has seasonality, shared cards and fraud patterns that our generator does not model, and real descriptors are messier, so absolute numbers such as 70\% accuracy on unseen merchants describe the simulator. The comparisons rest on structural properties, namely the size of the value set, the Laplace noise scale relative to one user's spend and the absence of personal history on the server, which we expect to carry over; validating them on real data is the main next step. The adversaries and models are simple, and stronger adversaries would only raise the attack figures. LDP accounting uses basic composition. The phone measurements come from one device of each kind, three short runs each while charging, and show orders of magnitude rather than a ranking; we did not measure energy.
+
+\section{Conclusion}
+Coarsening merchants, times and amounts before upload neither protects users from linkage and sensitive inference nor leaves the cloud enough to run personal features. LDP protects users but suits only population statistics at scale. Personal inference belongs on the device, where a 60\,KB model and a few counters per category suffice and each task takes a few microseconds or less on current phones.
+
+\section*{Data Availability}
+\ifblind
+The simulator, experiments and benchmark apps will be released on acceptance.
+\else
+The simulator, experiments, results, Android and iOS benchmark apps and raw phone measurements are at \url{https://github.com/XXX1694/keep-inference-on-device}.
+\fi
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

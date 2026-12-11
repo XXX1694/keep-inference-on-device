@@ -5,6 +5,7 @@ Code, data and Android and iOS benchmarks for the preprint "Keep Personal Infere
 ## Layout
 
 - `main.tex`, `refs.bib`: the paper. Figures are drawn with pgfplots from `figures/data/*.csv`.
+- `sist/`: a 6-page version in the IEEE conference format for IEEE SIST 2027. Upload the folder to Overleaf as its own project. Set `\blindtrue` in `sist/main.tex` for an anonymous copy.
 - `code/synth.py`: synthetic card-transaction generator.
 - `code/experiments.py`: all experiments, one JSON per seed in `results/`.
 - `code/aggregate.py`: mean and SD over seeds into `results/summary.json` and the figure CSVs.
