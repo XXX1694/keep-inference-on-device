@@ -9,7 +9,8 @@ Code, data and Android and iOS benchmarks for the preprint "Keep Personal Infere
 - `code/experiments.py`: all experiments, one JSON per seed in `results/`.
 - `code/aggregate.py`: mean and SD over seeds into `results/summary.json` and the figure CSVs.
 - `code/export_ios_assets.py`: exports seed-0 model weights and test sets for the phone apps.
-- `code/device_table.py`: turns the phone app's JSON files from one device into `device.tex`.
+- `code/device_table.py`: turns the phone apps' JSON files into `device.tex` (Tables 5 and 6).
+- `results/pixel8pro/`, `results/iphone17/`: raw measurement files from the two phones in the paper.
 - `android/`: FinBench for Android, with a script that builds, installs and runs it over adb. See `android/README.md`.
 - `ios/`: FinBench for iOS. See `ios/README.md`.
 
@@ -27,10 +28,10 @@ python3 code/export_ios_assets.py
 
 Upload the folder to Overleaf, or run `latexmk -pdf main.tex` with a TeX Live that has pgfplots and siunitx.
 
-## Add phone measurements
+## Rebuild the phone tables
 
 ```
-python3 code/device_table.py android/results_device/finbench_*.json
+python3 code/device_table.py "Pixel 8 Pro" results/pixel8pro "iPhone 17" results/iphone17
 ```
 
-Then set `\devicetrue` in `main.tex`.
+Each pair is a device name and a folder of FinBench JSON files. Pass one pair for a single phone.

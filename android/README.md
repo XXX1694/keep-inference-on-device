@@ -52,7 +52,7 @@ You can also tap Run benchmark in the app and send the JSON with Share results J
 ## Turn the results into the paper's table
 
 ```
-python3 code/device_table.py android/results_device/finbench_*.json
+python3 code/device_table.py "Pixel 8 Pro" android/results_device
 ```
 
-Then set `\devicetrue` in `main.tex`.
+Add `"iPhone 17" results/iphone17` to put both phones in one table.
