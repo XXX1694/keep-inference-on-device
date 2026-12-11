@@ -1,0 +1,331 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage{siunitx}
+\usepackage{caption}
+\pgfplotsset{compat=1.16}
+\sisetup{group-separator={,},group-minimum-digits=4}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+
+\newif\ifdevice
+\devicefalse
+
+\title{Keep Personal Inference on the Device:\\An Empirical Study of Privacy Transformations\\for Hybrid On-Device/Cloud AI in Personal Finance}
+\author{Abzal Serikbay\\Kazakh-British Technical University, Almaty, Kazakhstan\\\texttt{ab\_serikbay@kbtu.kz}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Mobile banking apps increasingly run machine-learning features such as transaction categorization, spending forecasts and fraud alerts. A common design sends transaction data to the cloud after a privacy transformation, for example replacing the merchant with a category, coarsening time to a week and bucketing amounts. We ask whether such transformations protect users and whether they leave the personal features usable. We build an open, reproducible simulation of card transactions (4{,}000 users, 3{,}000 merchants, about 2.45 million transactions per run, three seeds) and evaluate five data representations and Laplace local differential privacy (LDP) against four tasks and two attacks. Generalization alone does not protect users: with category, week and a five-level amount bucket, an adversary who knows 16 of a user's records re-identifies 92.5\% of users, and the pseudonymous transformed records reveal who is among the top 10\% of healthcare spenders with AUC 0.999. LDP does protect against this attribute inference (AUC 0.51 at $\varepsilon=1$ per monthly release), but it destroys personal utility: forecast error rises from a WAPE of 0.23 on the device to 15.4 in the cloud, and anomaly-detection AUC falls from 0.72 to 0.50. A local 15-class merchant categorizer with 61{,}455 parameters reaches 95.7\% accuracy on known merchants and 70.2\% on unseen ones, and per-class INT8 quantization changes fewer than 0.3\% of its predictions while cutting its size from 240\,KB to 60\,KB. The results support a simple placement rule: personal inference stays on the device, and the cloud receives only LDP aggregates, which become accurate at around $10^5$ to $10^6$ users. We release the simulator, experiments and an iOS benchmark app.
+\end{abstract}
+
+\section{Introduction}
+
+Personal finance features in banking apps learn from the most revealing data a person produces. Card transactions record where someone shops, when, and how much they spend. De Montjoye et al.\ showed that four spatiotemporal points are enough to re-identify 90\% of people in three months of credit-card metadata \cite{demontjoye2015unique}, and sparse behavioral datasets are known to resist naive anonymization \cite{narayanan2008robust}. Regulations such as the GDPR \cite{gdpr2016} and the CCPA \cite{ccpa2018} add legal weight to these technical risks.
+
+Phones can now run useful models locally, from small classifiers to language models of about three billion parameters \cite{apple2024foundation}, and the literature on splitting computation between device and cloud is mature \cite{kang2017neurosurgeon,teerapittayanon2017distributed,shi2016edge}. Yet many designs still ship transformed user data to a server, on the assumption that coarsening merchants, times and amounts is protection enough. This paper tests that assumption on the tasks a finance app actually runs.
+
+We make four contributions.
+\begin{enumerate}
+\item An open simulator of card transactions with per-user spending profiles, merchant loyalty, noisy merchant descriptors and amounts in Kazakhstani tenge (Section~\ref{sec:setup}).
+\item A measurement of re-identification and attribute inference across five representations, from raw records to category--week--bucket records, and across LDP budgets (Sections~\ref{sec:reid} and~\ref{sec:attr}).
+\item A measurement of what the same transformations cost in utility for personal forecasting and anomaly detection, against local baselines (Section~\ref{sec:utility}).
+\item A small on-device categorizer with INT8 quantization, and an iOS app that measures its latency, memory and accuracy on a real phone (Sections~\ref{sec:cat} and~\ref{sec:device}).
+\end{enumerate}
+
+All data in this study are synthetic. The results describe the behavior of the transformations and models on a controlled population, not the behavior of any bank's customers. Section~\ref{sec:limits} discusses what this does and does not allow us to conclude.
+
+\section{Background and related work}
+\label{sec:related}
+
+\paragraph{Device--cloud partitioning.} Neurosurgeon partitions DNN layers between a phone and a server to minimize latency and energy \cite{kang2017neurosurgeon}, and distributed DNNs exit early on the device when confident \cite{teerapittayanon2017distributed}. Edge computing frames the broader trade-off \cite{shi2016edge}. These works optimize latency and energy; we study placement driven by privacy and personal utility.
+
+\paragraph{Compact models.} Quantization to 8-bit integers \cite{jacob2018quantization,krishnamoorthi2018quantizing} and compression \cite{han2016deep} make models fit mobile budgets, and benchmarks such as AI Benchmark \cite{ignatov2019aibenchmark} and MLPerf Mobile \cite{reddi2022mlperf} measure their speed on phones. Linear models over hashed character n-grams are a strong, cheap baseline for short-text classification \cite{weinberger2009feature,joulin2017bag}. Models on the device can be extracted and attacked \cite{zhou2024investigating}, a risk we return to in Section~\ref{sec:discussion}.
+
+\paragraph{Re-identification and syntactic anonymity.} $k$-anonymity \cite{sweeney2002kanonymity} and $\ell$-diversity \cite{machanavajjhala2007ldiversity} generalize quasi-identifiers until each record hides in a group. Sparse, high-dimensional behavioral data defeats this approach \cite{narayanan2008robust,demontjoye2015unique}. We measure unicity in the style of de Montjoye et al.\ on several generalizations of transaction records.
+
+\paragraph{Differential privacy.} Differential privacy bounds what any output reveals about one person \cite{dwork2006calibrating,dwork2014algorithmic}. In the local model each user randomizes their own data before it leaves the device \cite{kasiviswanathan2011what,duchi2013local}, as deployed by RAPPOR \cite{erlingsson2014rappor} and by Apple \cite{apple2017learning}; frequency-estimation protocols and practical lessons are surveyed in \cite{wang2017locally,cormode2018privacy}. Federated learning keeps raw data local while training shared models \cite{mcmahan2017communication,kairouz2021advances}, often with secure aggregation \cite{bonawitz2017practical}.
+
+\paragraph{Fraud and anomaly detection.} Surveys cover statistical and learned detectors \cite{chandola2009anomaly,phua2010comprehensive}. PaySim simulates mobile-money transactions for fraud research \cite{lopezrojas2016paysim}; our simulator is closer to card spending, with per-user profiles that make personal baselines meaningful.
+
+\section{System model}
+\label{sec:model}
+
+\subsection{Tasks}
+We consider four tasks typical of a banking app. Two are \emph{personal}: their output concerns one user and depends on that user's history.
+\begin{itemize}
+\item \textbf{Spend forecast.} Predict a user's total spend next month.
+\item \textbf{Personal anomaly detection.} Score each new transaction by how unusual it is for this user.
+\end{itemize}
+Two are \emph{shared}: one model or statistic serves everyone.
+\begin{itemize}
+\item \textbf{Merchant categorization.} Map a raw merchant descriptor, such as \texttt{POS SHOES 360 ALMATY LLP}, to one of 15 categories.
+\item \textbf{Population benchmark.} Estimate the average monthly spend per category, for features such as ``you spend more on restaurants than most users''.
+\end{itemize}
+
+\subsection{Representations sent to the cloud}
+Let a transaction be $(u, m, t, a)$ with user $u$, merchant $m$, timestamp $t$ to the minute and amount $a$. We compare:
+\begin{itemize}
+\item[R0] raw: $(m, t, a)$;
+\item[R1] category: $(c(m), t, a)$, merchant replaced by its category;
+\item[R1b] merchant--day: $(m, \mathrm{day}(t))$, no amount;
+\item[R2] category--week: $(c(m), \mathrm{week}(t), a)$;
+\item[R3] category--week--bucket: $(c(m), \mathrm{week}(t), b(a))$ with $b$ mapping amounts to five buckets with edges at 1{,}000, 5{,}000, 20{,}000 and 100{,}000 KZT;
+\item[LDP] for each user and month, the 15-dimensional vector of spend per category, clipped to $L_1$ norm $B$ and released with Laplace noise.
+\end{itemize}
+R1--R3 are the kinds of generalization commonly proposed for hybrid finance architectures. Records in R0--R3 are assumed to arrive under a stable pseudonymous user identifier, since a server cannot provide a personal service without one.
+
+\subsection{LDP release}
+For user $u$ and month $j$, let $x_{u,j} \in \mathbb{R}_{\ge 0}^{15}$ be spend per category. The device computes $\tilde{x}_{u,j} = x_{u,j}\min(1, B/\lVert x_{u,j}\rVert_1)$ and sends $\tilde{x}_{u,j} + \eta$, with $\eta_c \sim \mathrm{Laplace}(2B/\varepsilon)$ independently per coordinate. Changing all of one user's transactions in a month changes $\tilde{x}_{u,j}$ by at most $2B$ in $L_1$, so each monthly release is $\varepsilon$-LDP \cite{dwork2006calibrating}. Twelve monthly releases compose to $12\varepsilon$ per year under basic composition \cite{dwork2014algorithmic}. We use $B = 1{,}000{,}000$ KZT; 3.3\% of user-months exceed it.
+
+\subsection{Threat model}
+The server is honest but curious and may hold auxiliary knowledge.
+\begin{itemize}
+\item \textbf{Re-identification.} The adversary knows $p$ of a target's records in a given representation, for example from a shared receipt or a merchant's own logs, and asks whether exactly one pseudonymous user in the dataset holds all of them \cite{demontjoye2015unique}.
+\item \textbf{Attribute inference.} The adversary wants to know whether a user is among the top 10\% of healthcare spenders over the year, a sensitive attribute, from whatever the server receives.
+\end{itemize}
+
+\subsection{Information content}
+We report two quantities that are easy to verify, rather than a bound on mutual information that would depend on modeling assumptions. A representation with value set $\mathcal{Y}$ reveals at most $\log_2|\mathcal{Y}|$ bits per record; for R3, $|\mathcal{Y}| \le 15 \cdot 52 \cdot 5 = 3{,}900$, so at most 11.9 bits. We also report the empirical (plug-in) entropy of each representation over all records. Neither quantity limits what an adversary learns from many records of the same user, which is why we measure the attacks directly.
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\subsection{Simulator}
+Table~\ref{tab:sim} summarizes the generator. Each user has a home city, an activity rate, an income multiplier and a category preference vector drawn from a Dirichlet distribution centered on population frequencies. In each category a user has two to five favourite merchants chosen by Zipf popularity and uses them 80\% of the time. Transaction hours follow a per-user peak and spread. Amounts are log-normal around a category median scaled by income and rounded to 10 KZT. Merchant names combine category words, generic tokens, city names and numbers; 25\% of names borrow a word from another category, so names are informative but not perfectly so. Raw descriptors add bank prefixes, drop characters and truncate, as card statements do.
+
+\begin{table}[t]
+\centering
+\caption{Simulator settings. Each seed regenerates users, merchants and transactions.}
+\label{tab:sim}
+\begin{tabular}{ll}
+\toprule
+Users & 4{,}000 \\
+Days & 360 (12 months of 30 days, 52 weeks) \\
+Merchants & 3{,}000 (200 per category) \\
+Categories & 15 \\
+Cities & 5 \\
+Transactions per run & $2{,}450{,}994 \pm 18{,}684$ \\
+Transactions per user-month & $51.1 \pm 0.4$ \\
+Seeds & 0, 1, 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tasks and metrics}
+\paragraph{Categorization.} Merchants are split 70/30. The model trains on 10 noisy descriptors for each of the 2{,}100 training merchants and is tested on 3 new descriptors per training merchant (\emph{seen}) and 10 per held-out merchant (\emph{unseen}). Features are counts of hashed character 3-grams in 4{,}096 buckets, $L_2$-normalized \cite{weinberger2009feature}; the model is softmax regression trained with Adam for 12 epochs. INT8 uses one symmetric scale per class.
+
+\paragraph{Forecast.} Predict the total spend in month 12 from months 9--11. The local model is the three-month mean. Baselines are the mean of the user's city, and the three-month mean of the user's own LDP releases. Metric: weighted absolute percentage error, $\mathrm{WAPE} = \sum_u |\hat{y}_u - y_u| / \sum_u y_u$.
+
+\paragraph{Anomaly detection.} Months 1--10 are history and months 11--12 are test. We inject transactions equal to 2\% of the test set, each copied from a different user's test transactions, which models a stolen card used for someone else's typical purchases. The local score for transaction $(c, h, a)$ is
+\[
+s = -\log \hat{p}_u(c) - \log \hat{p}_u(h) + \frac{|\log(a+1) - \mu_{u,c}|}{\sigma_{u,c}},
+\]
+where $\hat{p}_u$ are the user's category and hour frequencies smoothed toward the population with strength 5, and $\mu_{u,c}, \sigma_{u,c}$ are the mean and standard deviation (plus 0.1) of the user's log-amounts in category $c$, falling back to population values with fewer than 3 transactions. The population baseline uses population frequencies only. The cloud baseline uses what R3 and LDP give a server: the user's LDP category profile from months 1--10, mixed equally with the population profile, and the population distribution of amount buckets. Metric: ROC AUC.
+
+\paragraph{Population benchmark.} Estimate mean spend per category per user-month from all 48{,}000 LDP reports. Metric: relative $L_1$ error. We also compute the expected error for larger populations analytically from the Laplace variance.
+
+\paragraph{Attacks.} Unicity uses 1{,}000 random targets and $p \in \{1,2,4,8,16\}$ known records. Attribute inference ranks users by estimated annual healthcare spend and flags the top 10\%: from R3 by summing the geometric midpoints of the amount buckets, and from LDP by summing the noisy healthcare coordinates. We report balanced accuracy and AUC.
+
+All numbers are means over three seeds, with standard deviations where they are not negligible. One run takes about 25 seconds on a single CPU core with NumPy.
+
+\section{Results}
+
+\subsection{Local categorization}
+\label{sec:cat}
+
+\begin{table}[t]
+\centering
+\caption{Merchant categorization on the device (mean $\pm$ SD over 3 seeds). Dense cost counts every weight; with sparse features a descriptor activates about 23 of the 4{,}096 buckets, so the sparse cost is about $23 \times 15 = 345$ multiply--adds.}
+\label{tab:cat}
+\begin{tabular}{lcc}
+\toprule
+ & FP32 & INT8 (per class) \\
+\midrule
+Accuracy, seen merchants & $95.70 \pm 0.34\%$ & $95.70 \pm 0.32\%$ \\
+Accuracy, unseen merchants & $70.19 \pm 0.56\%$ & $70.21 \pm 0.55\%$ \\
+Agreement with FP32, seen & -- & $99.93\%$ \\
+Agreement with FP32, unseen & -- & $99.79\%$ \\
+Parameters & \num{61455} & \num{61455} \\
+Size & \num{245820} B & \num{61560} B \\
+Dense multiply--adds & \num{61440} & \num{61440} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cat} shows that a model of 60\,KB categorizes known merchants almost perfectly and three in ten unseen merchants wrongly. Unseen merchants are hard by construction, because a quarter of names carry a word from another category. INT8 quantization changes fewer than 0.3\% of predictions and no accuracy figure by more than 0.05 points. Because categorization is a shared task and the model contains no user data, it can be trained in the cloud on labeled merchant lists and shipped to the device; only the descriptors stay local.
+
+\subsection{Re-identification}
+\label{sec:reid}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\linewidth,height=5.5cm,xmode=log,log basis x=2,xlabel={Known records $p$},ylabel={Users re-identified},ymin=0,ymax=1.05,xtick={1,2,4,8,16},xticklabels={1,2,4,8,16},legend pos=south east,legend style={font=\small},grid=major]
+\addplot+[mark=*] table[x=p,y=R0raw,col sep=comma]{figures/data/unicity.csv};
+\addlegendentry{R0 raw}
+\addplot+[mark=square*] table[x=p,y=R1category,col sep=comma]{figures/data/unicity.csv};
+\addlegendentry{R1 category}
+\addplot+[mark=triangle*] table[x=p,y=R1bmerchantday,col sep=comma]{figures/data/unicity.csv};
+\addlegendentry{R1b merchant--day}
+\addplot+[mark=diamond*] table[x=p,y=R2catweek,col sep=comma]{figures/data/unicity.csv};
+\addlegendentry{R2 category--week}
+\addplot+[mark=o,thick] table[x=p,y=R3catweekbucket,col sep=comma]{figures/data/unicity.csv};
+\addlegendentry{R3 category--week--bucket}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of 1{,}000 target users uniquely identified from $p$ known records (mean of 3 seeds).}
+\label{fig:unicity}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Information content of each representation: distinct values, plug-in entropy per record, and the share of targets re-identified from 4 and 16 records (mean over 3 seeds).}
+\label{tab:entropy}
+\begin{tabular}{lrrrr}
+\toprule
+Representation & Distinct values & Entropy (bits) & $p=4$ & $p=16$ \\
+\midrule
+R0 raw & \num{2450830} & 21.22 & 100\% & 100\% \\
+R1 category & \num{2447989} & 21.22 & 100\% & 100\% \\
+R1b merchant--day & \num{495253} & 17.22 & 99.8\% & 100\% \\
+R2 category--week & \num{721458} & 18.26 & 100\% & 100\% \\
+R3 category--week--bucket & \num{3148} & 10.09 & 3.0\% & 92.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:unicity} and Table~\ref{tab:entropy} show that replacing the merchant with a category (R1) protects nothing while the exact time and amount remain: 99.5\% of users are unique from a single record. Coarsening time to a week (R2) still leaves the exact amount, and two records identify 91.5\% of users. Only R3, which also buckets amounts, resists small $p$: no user is unique from one record and 3.0\% from four. But identification grows quickly with $p$, reaching 38.0\% at eight records and 92.5\% at sixteen, about a third of what a typical user produces in a single month. R3 carries at most 11.9 bits per record and 10.1 bits empirically, yet a year of records under one pseudonym is still a fingerprint.
+
+\subsection{Attribute inference}
+\label{sec:attr}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\linewidth,height=5.5cm,xmode=log,xlabel={$\varepsilon$ per monthly release},ylabel={AUC},ymin=0.45,ymax=1.02,legend style={font=\small,at={(0.97,0.55)},anchor=east},grid=major]
+\addplot+[mark=*,error bars/.cd,y dir=both,y explicit] table[x=eps,y=ldpauc,y error=ldpaucsd,col sep=comma]{figures/data/attr.csv};
+\addlegendentry{LDP releases}
+\addplot+[mark=none,dashed,thick] table[x=eps,y=r3auc,col sep=comma]{figures/data/attr.csv};
+\addlegendentry{R3 records}
+\addplot+[mark=none,dotted,thick,black] coordinates {(0.1,0.5) (10,0.5)};
+\addlegendentry{Chance}
+\end{axis}
+\end{tikzpicture}
+\caption{Inferring whether a user is among the top 10\% of healthcare spenders. R3 records do not depend on $\varepsilon$.}
+\label{fig:attr}
+\end{figure}
+
+Figure~\ref{fig:attr} shows that R3 records, linked by pseudonym, reveal heavy healthcare spenders almost perfectly: AUC $0.9988$ and balanced accuracy $96.8\%$. Coarse amounts summed over a year are an accurate estimate of total spend. With LDP the same attack is near chance up to $\varepsilon = 1$ per month (AUC $0.51$), and reaches $0.66$ at $\varepsilon = 10$. Generalization therefore fails exactly where users care most, on sensitive categories, while LDP succeeds.
+
+\subsection{Utility of personal tasks}
+\label{sec:utility}
+
+\begin{table}[t]
+\centering
+\caption{Next-month spend forecast, WAPE (lower is better; mean $\pm$ SD over 3 seeds).}
+\label{tab:forecast}
+\begin{tabular}{lr}
+\toprule
+Method & WAPE \\
+\midrule
+Local, user's 3-month mean & $0.232 \pm 0.002$ \\
+Population, city mean & $0.599 \pm 0.005$ \\
+Cloud, user's LDP releases, $\varepsilon = 10$ & $1.56 \pm 0.01$ \\
+Cloud, user's LDP releases, $\varepsilon = 5$ & $3.10 \pm 0.01$ \\
+Cloud, user's LDP releases, $\varepsilon = 1$ & $15.39 \pm 0.04$ \\
+Cloud, user's LDP releases, $\varepsilon = 0.1$ & $153.1 \pm 2.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\linewidth,height=5.5cm,xmode=log,xlabel={$\varepsilon$ per monthly release},ylabel={AUC},ymin=0.45,ymax=0.8,legend pos=north west,legend style={font=\small},grid=major]
+\addplot+[mark=none,thick] table[x=eps,y=local,col sep=comma]{figures/data/anomaly.csv};
+\addlegendentry{Local personal score}
+\addplot+[mark=*,error bars/.cd,y dir=both,y explicit] table[x=eps,y=cloud,y error=cloudsd,col sep=comma]{figures/data/anomaly.csv};
+\addlegendentry{Cloud, LDP profile and R3 bucket}
+\addplot+[mark=none,dashed] table[x=eps,y=population,col sep=comma]{figures/data/anomaly.csv};
+\addlegendentry{Population only}
+\end{axis}
+\end{tikzpicture}
+\caption{Detecting injected foreign transactions (2\% of the test set). The local score does not depend on $\varepsilon$.}
+\label{fig:anomaly}
+\end{figure}
+
+Table~\ref{tab:forecast} and Figure~\ref{fig:anomaly} show the cost of moving personal tasks to the cloud. The local forecast is 2.6 times better than a city average. A forecast from the user's own LDP releases is worse than predicting nothing at any $\varepsilon \le 10$, because the noise needed to hide one user's month, with scale $2B/\varepsilon$, is far larger than that month's spend. The local anomaly score reaches AUC $0.723 \pm 0.004$, while the cloud score built from what the server receives stays between $0.50$ and $0.52$, no better than population statistics. The injected transactions are ordinary for the population and only unusual for the user, so only the user's own history can flag them.
+
+The local detector is deliberately simple. Its AUC is a floor on what personal history can do, and stronger detectors would widen the gap rather than close it, because the cloud side lacks the information, not the model capacity.
+
+\subsection{Population analytics}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[width=0.8\linewidth,height=5.5cm,xlabel={Users reporting 12 months},ylabel={Relative $L_1$ error},legend pos=south west,legend style={font=\small},grid=major]
+\addplot+[mark=*] table[x=users,y=e0p5,col sep=comma]{figures/data/benchmark.csv};
+\addlegendentry{$\varepsilon=0.5$}
+\addplot+[mark=square*] table[x=users,y=e1p0,col sep=comma]{figures/data/benchmark.csv};
+\addlegendentry{$\varepsilon=1$}
+\addplot+[mark=triangle*] table[x=users,y=e2p0,col sep=comma]{figures/data/benchmark.csv};
+\addlegendentry{$\varepsilon=2$}
+\addplot+[mark=diamond*] table[x=users,y=e10p0,col sep=comma]{figures/data/benchmark.csv};
+\addlegendentry{$\varepsilon=10$}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Expected error of the population benchmark from LDP reports, computed from the Laplace variance with the empirical spend profile. Clipping adds a further bias of about 4\%.}
+\label{fig:benchmark}
+\end{figure}
+
+Shared statistics are where LDP belongs. With our 4{,}000 users, the per-category mean has relative error $0.42 \pm 0.06$ at $\varepsilon = 1$ and $0.058 \pm 0.011$ at $\varepsilon = 10$. Figure~\ref{fig:benchmark} shows the expected error as the population grows: at $\varepsilon = 1$ it falls to 9.5\% with $10^5$ users and 3.0\% with $10^6$, which is within reach for a national bank. Clipping at $B$ biases the estimate by $4.0 \pm 0.1\%$ in our data; a bank can tune $B$ to its own spend distribution.
+
+For comparison, $k$-anonymity of a coarse user profile is costly even at this scale. A profile of city, top category and spend quintile must suppress 72.5\% of users at $k = 50$; dropping the top category brings this to 0.4\%, but then the profile says little about spending.
+
+\subsection{Communication}
+A cloud-only design uploads about 2.3\,KB per user-month (51 transactions with merchant name, time and amount). R3 records need about 204 bytes, and one LDP vector of 15 single-precision values needs 60 bytes. The privacy-preserving design is also the cheapest on the network.
+
+\ifdevice
+\input{device}
+\else
+\subsection{On-device cost}
+\label{sec:device}
+We provide an iOS app that runs the categorizer in FP32 and INT8, dense and sparse, the personal anomaly score and one LDP release, and reports latency percentiles, memory footprint and accuracy against the Python reference. Measurements on a physical phone will be added in a revision of this preprint. The categorizer needs about 345 multiply--adds per descriptor with sparse features, so its cost is expected to be dominated by string handling rather than arithmetic.
+\fi
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{A placement rule.} The results suggest a rule that is simpler than a learned partitioning policy. A task whose output depends on one user's history runs on the device. A task that needs population knowledge either ships a model to the device, as with categorization, or collects LDP aggregates, as with the benchmark. Raw or generalized records do not leave the device. In our simulation no point on the trade-off curve of generalized records gives both protection and personal utility.
+
+\paragraph{What generalization buys.} R3 is not useless: it removes exact amounts and times and stops casual single-record matching. But it is the wrong tool against an adversary who links records over time, and the pseudonymous identifier needed for a personal cloud service is what makes that linkage possible.
+
+\paragraph{Risks on the device.} Keeping inference local moves some risk to the phone. Models in apps can be extracted and attacked \cite{zhou2024investigating}; in our design the shared model contains no user data, and the personal statistics never leave the app's sandbox. Device compromise is outside our threat model.
+
+\paragraph{Learning shared models.} We train the categorizer centrally on merchant descriptors, which are not personal. Where a shared model must learn from personal data, federated learning with secure aggregation and differential privacy is the natural extension \cite{mcmahan2017communication,bonawitz2017practical,kairouz2021advances}.
+
+\section{Limitations}
+\label{sec:limits}
+All data are synthetic. Real spending has seasonality, shared cards, salary cycles and fraud patterns that our generator does not model, and real merchant descriptors are messier. The absolute numbers, such as 70\% accuracy on unseen merchants, describe our simulator. The comparisons between representations and between local and cloud processing rest on structural properties, the size of the value set, the Laplace noise scale relative to one user's spend, and the absence of personal history on the server, which we expect to carry over; validating them on real data is the main next step. The adversaries are simple, and stronger ones would only raise the attack figures. The models are deliberately small and the anomaly injection is one of many fraud models. LDP accounting uses basic composition; tighter accounting would improve the budget but not change the conclusions. On-device measurements are pending.
+
+\section{Conclusion}
+Coarsening merchants, times and amounts before sending transactions to the cloud does not protect users from re-identification over time or from inference of sensitive spending, and it gives the cloud too little to run personal features well. Local differential privacy protects users but suits only population statistics at scale. Personal inference belongs on the device, where a 60\,KB INT8 model and a few counters per category are enough for the tasks we studied.
+
+\section*{Data and code availability}
+The simulator, experiment scripts, per-seed results, figure data and the iOS benchmark app are released with this preprint. Running \texttt{python3 code/experiments.py 0 1 2} and \texttt{python3 code/aggregate.py} reproduces every number in this paper with NumPy and pandas.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

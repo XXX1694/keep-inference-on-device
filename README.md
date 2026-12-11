@@ -1,0 +1,35 @@
+# Keep Personal Inference on the Device
+
+Code, data and iOS benchmark for the preprint "Keep Personal Inference on the Device: An Empirical Study of Privacy Transformations for Hybrid On-Device/Cloud AI in Personal Finance".
+
+## Layout
+
+- `main.tex`, `refs.bib`: the paper. Figures are drawn with pgfplots from `figures/data/*.csv`.
+- `code/synth.py`: synthetic card-transaction generator.
+- `code/experiments.py`: all experiments, one JSON per seed in `results/`.
+- `code/aggregate.py`: mean and SD over seeds into `results/summary.json` and the figure CSVs.
+- `code/export_ios_assets.py`: exports seed-0 model weights and test sets for the iOS app.
+- `code/device_table.py`: turns the iOS app's JSON files into `device.tex`.
+- `ios/`: FinBench, the iOS benchmark app. See `ios/README.md`.
+
+## Reproduce
+
+Requires Python 3.10+, NumPy and pandas.
+
+```
+python3 code/experiments.py 0 1 2
+python3 code/aggregate.py
+python3 code/export_ios_assets.py
+```
+
+## Build the PDF
+
+Upload the folder to Overleaf, or run `latexmk -pdf main.tex` with a TeX Live that has pgfplots and siunitx.
+
+## Add phone measurements
+
+```
+python3 code/device_table.py finbench_*.json
+```
+
+Then set `\devicetrue` in `main.tex`.

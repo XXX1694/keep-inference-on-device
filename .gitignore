@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.synctex.gz
