@@ -29,6 +29,17 @@ python3 code/export_ios_assets.py
 
 Upload the folder to Overleaf, or run `latexmk -pdf main.tex` with a TeX Live that has pgfplots and siunitx.
 
+## Real-data check on the Berka bank dataset
+
+`code/berka.py` loads the PKDD'99 Czech financial dataset (Berka), either the original `data_berka.zip` or the tab-separated Teradata copy at github.com/dnoeth/1999_Czech_financial_dataset_Teradata (dates shifted back by 20 years and amounts multiplied by 10 to undo that copy's changes). `code/real_experiments.py` runs unicity, attribute inference with real labels (owner's gender, age 60+, bad loan), forecasting, the LDP population benchmark, anomaly detection and k-anonymity on calendar year 1998.
+
+```
+python3 code/real_experiments.py path/to/data_berka.zip 0 1 2
+python3 code/real_experiments.py path/to/1999_Czech_financial_dataset_Teradata 0 1 2
+```
+
+Results go to `results/berka/run_seed*.json`. The data itself is not in this repository.
+
 ## Rebuild the phone tables
 
 ```
