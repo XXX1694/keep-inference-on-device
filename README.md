@@ -1,6 +1,6 @@
 # Keep Personal Inference on the Device
 
-Code, data and iOS benchmark for the preprint "Keep Personal Inference on the Device: An Empirical Study of Privacy Transformations for Hybrid On-Device/Cloud AI in Personal Finance".
+Code, data and Android and iOS benchmarks for the preprint "Keep Personal Inference on the Device: An Empirical Study of Privacy Transformations for Hybrid On-Device/Cloud AI in Personal Finance".
 
 ## Layout
 
@@ -8,9 +8,10 @@ Code, data and iOS benchmark for the preprint "Keep Personal Inference on the De
 - `code/synth.py`: synthetic card-transaction generator.
 - `code/experiments.py`: all experiments, one JSON per seed in `results/`.
 - `code/aggregate.py`: mean and SD over seeds into `results/summary.json` and the figure CSVs.
-- `code/export_ios_assets.py`: exports seed-0 model weights and test sets for the iOS app.
-- `code/device_table.py`: turns the iOS app's JSON files into `device.tex`.
-- `ios/`: FinBench, the iOS benchmark app. See `ios/README.md`.
+- `code/export_ios_assets.py`: exports seed-0 model weights and test sets for the phone apps.
+- `code/device_table.py`: turns the phone app's JSON files from one device into `device.tex`.
+- `android/`: FinBench for Android, with a script that builds, installs and runs it over adb. See `android/README.md`.
+- `ios/`: FinBench for iOS. See `ios/README.md`.
 
 ## Reproduce
 
@@ -29,7 +30,7 @@ Upload the folder to Overleaf, or run `latexmk -pdf main.tex` with a TeX Live th
 ## Add phone measurements
 
 ```
-python3 code/device_table.py finbench_*.json
+python3 code/device_table.py android/results_device/finbench_*.json
 ```
 
 Then set `\devicetrue` in `main.tex`.

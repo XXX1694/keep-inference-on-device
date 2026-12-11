@@ -9,11 +9,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def load(paths):
     runs = [json.loads(Path(p).read_text()) for p in paths]
+    runs = [r for r in runs if r["device"].get("machine") != "jvm"]
     if not runs:
         sys.exit("usage: device_table.py finbench_*.json")
-    machines = {r["device"]["machine"] for r in runs}
+    machines = {(r["device"]["machine"], r["device"].get("system")) for r in runs}
     if len(machines) != 1:
-        sys.exit(f"runs come from different devices: {machines}")
+        sys.exit(f"runs come from different devices or OS versions: {machines}")
     return runs
 
 
@@ -22,10 +23,36 @@ def ms(runs, key, field="median_us"):
     return v.mean(), v.std(ddof=1) if len(v) > 1 else 0.0
 
 
+def esc(s):
+    return str(s).replace("_", r"\_").replace("&", r"\&").replace("%", r"\%")
+
+
+def describe(runs):
+    d = runs[0]["device"]
+    android = str(d.get("system", "")).startswith("Android")
+    n = len(runs)
+    if android:
+        name = esc(f"{d.get('manufacturer', '')} {d['machine']}".strip())
+        soc = f", SoC reported as {esc(d['soc'])}" if d.get("soc") else ""
+        states = sorted({r["device"].get("battery_state_start", "unknown") for r in runs})
+        names = {"usb": "charging over USB", "ac": "charging from a wall adapter", "wireless": "charging wirelessly",
+                 "unplugged": "on battery"}
+        power = " or ".join(names.get(x, esc(x)) for x in states)
+        debug = any(r["device"].get("app_debuggable") for r in runs)
+        build = "a debuggable build" if debug else "a release build compiled ahead of time with the speed profile"
+        return (f"We ran the Android benchmark app (plain Java on one CPU thread, no ML runtime) on one {name} "
+                f"(with {esc(d['system'])}{soc}, {d['cpu_count']} cores), as {build}, {power}, {n} times with a "
+                f"60-second pause between runs"), "PSS"
+    return (f"We ran the iOS benchmark app on one phone (model identifier \\texttt{{{esc(d['machine'])}}}, "
+            f"{esc(d['system'])}, {d['cpu_count']} cores), built in Release mode, {n} times"), "memory footprint"
+
+
 def main(paths):
     runs = load(paths)
-    d = runs[0]["device"]
-    rows = [("Featurize descriptor", "featurize"), ("Dense FP32 (vDSP)", "dense_fp32"), ("Dense INT8", "dense_int8"),
+    intro, memname = describe(runs)
+    android = str(runs[0]["device"].get("system", "")).startswith("Android")
+    dense = "Dense FP32" if android else "Dense FP32 (vDSP)"
+    rows = [("Featurize descriptor", "featurize"), (dense, "dense_fp32"), ("Dense INT8", "dense_int8"),
             ("Sparse FP32", "sparse_fp32"), ("Sparse INT8", "sparse_int8"),
             ("End to end, featurize + sparse INT8", "end_to_end_sparse_int8"),
             ("Anomaly profile build, per user", "anomaly_profile_build"),
@@ -44,7 +71,7 @@ def main(paths):
     match = min(min(a["match_python_fp32"], a["match_python_int8"]) for r in runs for a in r["accuracy"])
     tex = rf"""\subsection{{On-device cost}}
 \label{{sec:device}}
-We ran the iOS benchmark app on one phone (model identifier \texttt{{{d['machine']}}}, {d['system']}, {d['cpu_count']} cores), built in Release mode, unplugged, with other apps closed, {len(runs)} times. Each run times every call over {runs[0]['rounds']} rounds of 2{{,}}000 descriptors. Table~\ref{{tab:device}} reports the median latency per call, averaged over runs, and the 90th percentile. The thermal state at the end of the runs was {', '.join(thermal)}. Predictions on the device matched the Python reference for at least {100 * match:.1f}\% of test descriptors, and accuracy on the exported test set was {100 * acc['seen']['acc_int8']:.1f}\% on seen and {100 * acc['unseen']['acc_int8']:.1f}\% on unseen merchants with INT8. The anomaly score reached AUC {auc:.3f} on 200 users{'' if ref is None else f' (Python reference {ref:.3f})'}. Loading the model and test data raised the memory footprint by {load_delta:.1f}\,MB and the peak footprint was {peak:.1f}\,MB. These figures come from a single device and do not describe other phones.
+{intro}. Each run times every call over {runs[0]['rounds']} rounds of 2{{,}}000 descriptors. Table~\ref{{tab:device}} reports the median latency per call, averaged over runs, and the 90th percentile. The thermal status at the end of the runs was {esc(', '.join(thermal))}. Predictions on the device matched the Python reference for at least {100 * match:.1f}\% of test descriptors, and accuracy on the exported test set was {100 * acc['seen']['acc_int8']:.1f}\% on seen and {100 * acc['unseen']['acc_int8']:.1f}\% on unseen merchants with INT8. The anomaly score reached AUC {auc:.3f} on 200 users{'' if ref is None else f' (Python reference {ref:.3f})'}. Loading the model and test data raised the process {memname} by {load_delta:.1f}\,MB and the peak was {peak:.1f}\,MB. These figures come from a single device and do not describe other phones.
 
 \begin{{table}}[t]
 \centering

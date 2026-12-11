@@ -1,0 +1,6 @@
+results_device/
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
