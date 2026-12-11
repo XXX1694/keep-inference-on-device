@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" font-family="Helvetica,Arial,sans-serif" font-size="13">
+<rect width="640" height="360" fill="white"/>
+<line x1="70" y1="300.0" x2="470" y2="300.0" stroke="#e5e5e5"/>
+<text x="62" y="304.0" text-anchor="end" fill="#444">0%</text>
+<line x1="70" y1="232.5" x2="470" y2="232.5" stroke="#e5e5e5"/>
+<text x="62" y="236.5" text-anchor="end" fill="#444">25%</text>
+<line x1="70" y1="165.0" x2="470" y2="165.0" stroke="#e5e5e5"/>
+<text x="62" y="169.0" text-anchor="end" fill="#444">50%</text>
+<line x1="70" y1="97.5" x2="470" y2="97.5" stroke="#e5e5e5"/>
+<text x="62" y="101.5" text-anchor="end" fill="#444">75%</text>
+<line x1="70" y1="30.0" x2="470" y2="30.0" stroke="#e5e5e5"/>
+<text x="62" y="34.0" text-anchor="end" fill="#444">100%</text>
+<text x="70.0" y="320" text-anchor="middle" fill="#444">1</text>
+<text x="170.0" y="320" text-anchor="middle" fill="#444">2</text>
+<text x="270.0" y="320" text-anchor="middle" fill="#444">4</text>
+<text x="370.0" y="320" text-anchor="middle" fill="#444">8</text>
+<text x="470.0" y="320" text-anchor="middle" fill="#444">16</text>
+<text x="270.0" y="345" text-anchor="middle" fill="#222">Records known to the adversary</text>
+<text transform="translate(18,165.0) rotate(-90)" text-anchor="middle" fill="#222">Users re-identified</text>
+<polyline points="70.0,300.0 170.0,299.2 270.0,291.8 370.0,197.3 470.0,50.3" fill="none" stroke="#7f7f7f" stroke-width="2.5"/>
+<circle cx="70.0" cy="300.0" r="4" fill="#7f7f7f"/>
+<circle cx="170.0" cy="299.2" r="4" fill="#7f7f7f"/>
+<circle cx="270.0" cy="291.8" r="4" fill="#7f7f7f"/>
+<circle cx="370.0" cy="197.3" r="4" fill="#7f7f7f"/>
+<circle cx="470.0" cy="50.3" r="4" fill="#7f7f7f"/>
+<line x1="490" y1="50" x2="514" y2="50" stroke="#7f7f7f" stroke-width="2.5"/>
+<text x="520" y="54" fill="#222">Simulation</text>
+<polyline points="70.0,299.9 170.0,298.2 270.0,261.8 370.0,131.5 470.0,42.4" fill="none" stroke="#1f77b4" stroke-width="2.5"/>
+<circle cx="70.0" cy="299.9" r="4" fill="#1f77b4"/>
+<circle cx="170.0" cy="298.2" r="4" fill="#1f77b4"/>
+<circle cx="270.0" cy="261.8" r="4" fill="#1f77b4"/>
+<circle cx="370.0" cy="131.5" r="4" fill="#1f77b4"/>
+<circle cx="470.0" cy="42.4" r="4" fill="#1f77b4"/>
+<line x1="490" y1="74" x2="514" y2="74" stroke="#1f77b4" stroke-width="2.5"/>
+<text x="520" y="78" fill="#222">Berka</text>
+<polyline points="70.0,300.0 170.0,299.2 270.0,261.0 370.0,96.9 470.0,33.5" fill="none" stroke="#d62728" stroke-width="2.5"/>
+<circle cx="70.0" cy="300.0" r="4" fill="#d62728"/>
+<circle cx="170.0" cy="299.2" r="4" fill="#d62728"/>
+<circle cx="270.0" cy="261.0" r="4" fill="#d62728"/>
+<circle cx="370.0" cy="96.9" r="4" fill="#d62728"/>
+<circle cx="470.0" cy="33.5" r="4" fill="#d62728"/>
+<line x1="490" y1="98" x2="514" y2="98" stroke="#d62728" stroke-width="2.5"/>
+<text x="520" y="102" fill="#222">TTRS</text>
+</svg>
