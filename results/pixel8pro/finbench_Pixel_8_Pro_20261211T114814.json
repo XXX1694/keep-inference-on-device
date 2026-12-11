@@ -1,0 +1,139 @@
+{
+  "app_version": "1.0",
+  "runtime": "java",
+  "started_at": "2026-12-11T06:48:11Z",
+  "duration_s": 3.04,
+  "rounds": 5,
+  "device": {
+    "machine": "Pixel 8 Pro",
+    "manufacturer": "Google",
+    "model": "husky",
+    "system": "Android 17 (API 37)",
+    "build_id": "DP11.261030.003",
+    "soc": "Google Tensor G3",
+    "cpu_count": 9,
+    "cpu_max_freq_khz": [
+      1704000,
+      1704000,
+      1704000,
+      1704000,
+      2367000,
+      2367000,
+      2367000,
+      2367000,
+      2914000
+    ],
+    "physical_memory_bytes": 12135043072,
+    "low_power_mode": false,
+    "app_debuggable": false,
+    "thermal_state_start": "none",
+    "battery_level_start": 61,
+    "battery_state_start": "ac",
+    "battery_temp_start_c": 35.3,
+    "thermal_state_end": "none",
+    "battery_temp_end_c": 35.3
+  },
+  "model_bytes_fp32": 245820,
+  "model_bytes_int8": 61560,
+  "memory_metric": "android_pss",
+  "footprint_before_load_bytes": 13054976,
+  "footprint_after_load_bytes": 36838400,
+  "footprint_peak_bytes": 199175168,
+  "accuracy": [
+    {
+      "split": "seen",
+      "n": 1000,
+      "acc_fp32": 0.964,
+      "acc_int8": 0.963,
+      "agree_fp32_int8": 0.999,
+      "match_python_fp32": 1.0,
+      "match_python_int8": 1.0
+    },
+    {
+      "split": "unseen",
+      "n": 1000,
+      "acc_fp32": 0.712,
+      "acc_int8": 0.711,
+      "agree_fp32_int8": 0.994,
+      "match_python_fp32": 1.0,
+      "match_python_int8": 1.0
+    }
+  ],
+  "featurize": {
+    "n": 10000,
+    "mean_us": 2.9378851000000226,
+    "median_us": 2.523,
+    "p90_us": 4.435,
+    "p99_us": 11.8,
+    "min_us": 0.733
+  },
+  "dense_fp32": {
+    "n": 10000,
+    "mean_us": 87.71563439999943,
+    "median_us": 87.484,
+    "p90_us": 88.134,
+    "p99_us": 99.69,
+    "min_us": 86.019
+  },
+  "dense_int8": {
+    "n": 10000,
+    "mean_us": 85.48207639999661,
+    "median_us": 85.083,
+    "p90_us": 85.124,
+    "p99_us": 97.982,
+    "min_us": 84.799
+  },
+  "sparse_fp32": {
+    "n": 10000,
+    "mean_us": 1.0745493000000081,
+    "median_us": 1.017,
+    "p90_us": 1.546,
+    "p99_us": 2.319,
+    "min_us": 0.244
+  },
+  "sparse_int8": {
+    "n": 10000,
+    "mean_us": 0.6186399000000125,
+    "median_us": 0.61,
+    "p90_us": 0.814,
+    "p99_us": 1.017,
+    "min_us": 0.203
+  },
+  "end_to_end_sparse_int8": {
+    "n": 10000,
+    "mean_us": 3.3447371000000303,
+    "median_us": 3.052,
+    "p90_us": 5.005,
+    "p99_us": 8.585,
+    "min_us": 0.895
+  },
+  "anomaly_n_tx": 21472,
+  "anomaly_n_injected": 348,
+  "anomaly_auc_device": 0.6981439779778734,
+  "anomaly_auc_python_reference": 0.6981439779778734,
+  "anomaly_profile_build": {
+    "n": 200,
+    "mean_us": 0.42253499999999916,
+    "median_us": 0.163,
+    "p90_us": 1.139,
+    "p99_us": 1.953,
+    "min_us": 0.122
+  },
+  "anomaly_score": {
+    "n": 21472,
+    "mean_us": 0.05663873882265529,
+    "median_us": 0.041,
+    "p90_us": 0.082,
+    "p99_us": 0.082,
+    "min_us": 0.04
+  },
+  "ldp_release": {
+    "n": 2400,
+    "mean_us": 1.0540208333333467,
+    "median_us": 1.017,
+    "p90_us": 1.058,
+    "p99_us": 1.994,
+    "min_us": 0.935
+  },
+  "ldp_payload_bytes": 60
+}

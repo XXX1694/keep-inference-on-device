@@ -1,0 +1,24 @@
+\subsection{On-device cost}
+\label{sec:device}
+We ran the Android benchmark app (plain Java on one CPU thread, no ML runtime) on one Google Pixel 8 Pro (with Android 17 (API 37), SoC reported as Google Tensor G3, 9 cores), as a release build compiled ahead of time with the speed profile, charging from a wall adapter, 3 times with a 60-second pause between runs. Each run times every call over 5 rounds of 2{,}000 descriptors. Table~\ref{tab:device} reports the median latency per call, averaged over runs, and the 90th percentile. The thermal status at the end of the runs was none. Predictions on the device matched the Python reference for at least 100.0\% of test descriptors, and accuracy on the exported test set was 96.3\% on seen and 71.1\% on unseen merchants with INT8. The anomaly score reached AUC 0.698 on 200 users (Python reference 0.698). Loading the model and test data raised the process PSS by 24.3\,MB and the peak was 189.3\,MB. These figures come from a single device and do not describe other phones.
+
+\begin{table}[t]
+\centering
+\caption{Latency on the phone in microseconds per call (median, mean $\pm$ SD over 3 runs; p90 averaged over runs).}
+\label{tab:device}
+\begin{tabular}{lrr}
+\toprule
+Operation & Median ($\mu$s) & p90 ($\mu$s) \\
+\midrule
+Featurize descriptor & $2.59 \pm 0.06$ & $4.84$ \\
+Dense FP32 & $87.66 \pm 0.15$ & $88.65$ \\
+Dense INT8 & $85.08 \pm 0.00$ & $85.15$ \\
+Sparse FP32 & $1.22 \pm 0.18$ & $3.93$ \\
+Sparse INT8 & $0.61 \pm 0.00$ & $0.81$ \\
+End to end, featurize + sparse INT8 & $3.07 \pm 0.02$ & $5.36$ \\
+Anomaly profile build, per user & $0.16 \pm 0.00$ & $1.38$ \\
+Anomaly score, per transaction & $0.05 \pm 0.02$ & $0.08$ \\
+LDP release, per month & $1.02 \pm 0.00$ & $1.08$ \\
+\bottomrule
+\end{tabular}
+\end{table}

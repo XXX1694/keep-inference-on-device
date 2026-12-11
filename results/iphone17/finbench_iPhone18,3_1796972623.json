@@ -1,0 +1,120 @@
+{
+  "accuracy" : [
+    {
+      "acc_fp32" : 0.964,
+      "acc_int8" : 0.963,
+      "agree_fp32_int8" : 0.999,
+      "match_python_fp32" : 1,
+      "match_python_int8" : 1,
+      "n" : 1000,
+      "split" : "seen"
+    },
+    {
+      "acc_fp32" : 0.712,
+      "acc_int8" : 0.711,
+      "agree_fp32_int8" : 0.994,
+      "match_python_fp32" : 1,
+      "match_python_int8" : 1,
+      "n" : 1000,
+      "split" : "unseen"
+    }
+  ],
+  "anomaly_auc_device" : 0.6981439779778734,
+  "anomaly_auc_python_reference" : 0.6981439779778734,
+  "anomaly_n_injected" : 348,
+  "anomaly_n_tx" : 21472,
+  "anomaly_profile_build" : {
+    "mean_us" : 0.4181100000000005,
+    "median_us" : 0.417,
+    "min_us" : 0.375,
+    "n" : 200,
+    "p90_us" : 0.458,
+    "p99_us" : 0.5
+  },
+  "anomaly_score" : {
+    "mean_us" : 0.010863776080477032,
+    "median_us" : 0,
+    "min_us" : 0,
+    "n" : 21472,
+    "p90_us" : 0.042,
+    "p99_us" : 0.042
+  },
+  "app_version" : "1.0",
+  "dense_fp32" : {
+    "mean_us" : 5.274881500000014,
+    "median_us" : 5,
+    "min_us" : 4.459,
+    "n" : 10000,
+    "p90_us" : 6.125,
+    "p99_us" : 8.625
+  },
+  "dense_int8" : {
+    "mean_us" : 44.6812909999998,
+    "median_us" : 42.875,
+    "min_us" : 40.125,
+    "n" : 10000,
+    "p90_us" : 52.042,
+    "p99_us" : 68.375
+  },
+  "device" : {
+    "battery_level_start" : 0.7,
+    "battery_state_start" : "charging",
+    "cpu_count" : 6,
+    "low_power_mode" : false,
+    "machine" : "iPhone18,3",
+    "model" : "iPhone",
+    "physical_memory_bytes" : 8045625344,
+    "system" : "iOS 27.2.1",
+    "thermal_state_end" : "nominal",
+    "thermal_state_start" : "nominal"
+  },
+  "duration_s" : 0.6207790374755859,
+  "end_to_end_sparse_int8" : {
+    "mean_us" : 1.536279699999981,
+    "median_us" : 1.5,
+    "min_us" : 0.583,
+    "n" : 10000,
+    "p90_us" : 2.042,
+    "p99_us" : 2.75
+  },
+  "featurize" : {
+    "mean_us" : 1.5925726000000222,
+    "median_us" : 1.542,
+    "min_us" : 0.5,
+    "n" : 10000,
+    "p90_us" : 2.167,
+    "p99_us" : 3
+  },
+  "footprint_after_load_bytes" : 14829336,
+  "footprint_before_load_bytes" : 14698264,
+  "footprint_peak_bytes" : 27772720,
+  "ldp_payload_bytes" : 60,
+  "ldp_release" : {
+    "mean_us" : 0.5055508333333232,
+    "median_us" : 0.417,
+    "min_us" : 0.333,
+    "n" : 2400,
+    "p90_us" : 0.584,
+    "p99_us" : 0.666
+  },
+  "model_bytes_fp32" : 245820,
+  "model_bytes_int8" : 61560,
+  "rounds" : 5,
+  "sparse_fp32" : {
+    "mean_us" : 0.26893989999998913,
+    "median_us" : 0.25,
+    "min_us" : 0.083,
+    "n" : 10000,
+    "p90_us" : 0.375,
+    "p99_us" : 0.75
+  },
+  "sparse_int8" : {
+    "mean_us" : 0.2151061999999941,
+    "median_us" : 0.208,
+    "min_us" : 0.084,
+    "n" : 10000,
+    "p90_us" : 0.291,
+    "p99_us" : 0.375
+  },
+  "started_at" : "2026-12-11T07:03:42Z"
+}
