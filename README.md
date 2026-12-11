@@ -40,6 +40,16 @@ python3 code/real_experiments.py path/to/1999_Czech_financial_dataset_Teradata 0
 
 Results go to `results/berka/run_seed*.json`. The data itself is not in this repository.
 
+## Real-data check on TTRS
+
+TTRS holds anonymized bank customer transactions released by Kolesnikov et al., 2021 (arXiv 2110.05589), licensed CC BY-NC-SA 4.0. The data is not included in this repository. The script uses March 2019 to February 2020 and users with at least 20 transactions in that window.
+
+```
+python3 code/ttrs_experiments.py path/to/ttrs.csv.gz 0 1 2
+```
+
+Results go to `results/ttrs/run_seed*.json`. TTRS has no user attributes, so attribute inference is not run on it.
+
 ## Rebuild the phone tables
 
 ```
