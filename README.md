@@ -20,9 +20,10 @@ Banking apps run machine-learning features such as transaction categorization, s
 | Spend forecast error (WAPE), on the device | 0.23 | 0.53 | 0.70 |
 | Spend forecast error (WAPE), cloud with LDP at ε = 1 | 15.4 | 22.4 | 32.4 |
 | Anomaly detection AUC, on the device | 0.72 | 0.81 | 0.69 |
+| Same, with the user's merchant history | 0.84 | 0.86 | 0.76 |
 | Anomaly detection AUC, cloud with LDP at ε = 1 | 0.51 | 0.49 | 0.50 |
 
-Means over three seeds. The sensitive attribute is being among the top 10% of healthcare spenders in simulation and being aged 60 or over on Berka; TTRS has no user attributes.
+Means over three seeds. The sensitive attribute is being among the top 10% of healthcare spenders in simulation and being aged 60 or over on Berka; TTRS has no user attributes. The score with merchant history adds the user's merchant frequency, whether the merchant is new to the user, weekday and overall amounts, combines seven features with weights fitted on earlier months, and is compared on its own draw of injected transactions, where the three-feature score gets 0.72, 0.82 and 0.69.
 
 ![Users re-identified from category–week–bucket records](figures/r3_unicity.svg)
 
@@ -42,6 +43,7 @@ Means over three seeds. The sensitive attribute is being among the top 10% of he
 - `code/device_table.py`: turns the phone apps' JSON files into `device.tex` (Tables 5 and 6).
 - `code/berka.py`, `code/real_experiments.py`: the real-data check on Berka.
 - `code/ttrs.py`, `code/ttrs_experiments.py`: the real-data check on TTRS.
+- `code/anomaly_history.py`: the anomaly score with merchant history, in simulation and on both real datasets.
 - `code/readme_figure.py`: draws `figures/r3_unicity.svg` from the results.
 - `results/pixel8pro/`, `results/iphone17/`: raw measurement files from the two phones in the paper.
 - `android/`: FinBench for Android, with a script that builds, installs and runs it over adb. See `android/README.md`.
@@ -81,6 +83,16 @@ python3 code/ttrs_experiments.py path/to/ttrs.csv.gz 0 1 2
 ```
 
 Results go to `results/ttrs/run_seed*.json`. TTRS has no user attributes, so attribute inference is not run on it.
+
+### Anomaly score with merchant history
+
+```
+python3 code/anomaly_history.py sim
+python3 code/anomaly_history.py berka path/to/1999_Czech_financial_dataset_Teradata
+python3 code/anomaly_history.py ttrs path/to/ttrs.csv.gz
+```
+
+Results go to `results/anomaly_history/{sim,berka,ttrs}.json`.
 
 ## Rebuild the phone tables
 

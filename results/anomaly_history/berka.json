@@ -1,0 +1,89 @@
+[
+ {
+  "seed": 0,
+  "n_test": 49787,
+  "n_injected": 976,
+  "auc_baseline_3": 0.8139190839306244,
+  "auc_single": {
+   "category": 0.6108162661365971,
+   "period": 0.660227001371298,
+   "weekday": 0.4927848583579823,
+   "amount_category": 0.745812165340989,
+   "amount_user": 0.5275546134622302,
+   "merchant": 0.5568283452634804,
+   "merchant_new": 0.6446824440103699
+  },
+  "auc_sum_7": 0.7948568180848781,
+  "auc_logreg_7": 0.8590091221711311,
+  "logreg_weights": {
+   "category": 0.2434358285427802,
+   "period": 0.14895372159148138,
+   "weekday": -0.05675232877734521,
+   "amount_category": 0.509322693210389,
+   "amount_user": 0.28882708890466186,
+   "merchant": -1.943293924335941,
+   "merchant_new": 1.9491190866849362
+  },
+  "merchants_per_user_median": 3.0,
+  "merchants_per_user_p95": 5.0,
+  "runtime_s": 0.28992509841918945
+ },
+ {
+  "seed": 1,
+  "n_test": 49787,
+  "n_injected": 976,
+  "auc_baseline_3": 0.8221352008970029,
+  "auc_single": {
+   "category": 0.6089365144110556,
+   "period": 0.674063880471044,
+   "weekday": 0.4950223171779003,
+   "amount_category": 0.7373551035425702,
+   "amount_user": 0.5184355070124949,
+   "merchant": 0.5760226547966378,
+   "merchant_new": 0.652366870239878
+  },
+  "auc_sum_7": 0.8132942877529286,
+  "auc_logreg_7": 0.8545662052627885,
+  "logreg_weights": {
+   "category": 0.2361517535374354,
+   "period": 0.16242816734443138,
+   "weekday": -0.04286345662414645,
+   "amount_category": 0.46220799528531625,
+   "amount_user": 0.26627445597721283,
+   "merchant": -1.986391628944642,
+   "merchant_new": 2.003186724224084
+  },
+  "merchants_per_user_median": 3.0,
+  "merchants_per_user_p95": 5.0,
+  "runtime_s": 0.2885630130767822
+ },
+ {
+  "seed": 2,
+  "n_test": 49787,
+  "n_injected": 976,
+  "auc_baseline_3": 0.8110369609813161,
+  "auc_single": {
+   "category": 0.6048544007649445,
+   "period": 0.6636489595532584,
+   "weekday": 0.4997534400838833,
+   "amount_category": 0.7364698934095412,
+   "amount_user": 0.5126121610420387,
+   "merchant": 0.5694809663973217,
+   "merchant_new": 0.6590267063054518
+  },
+  "auc_sum_7": 0.7939992635528608,
+  "auc_logreg_7": 0.863027412777488,
+  "logreg_weights": {
+   "category": 0.22083873003680282,
+   "period": 0.17093356088274148,
+   "weekday": -0.013438966358911156,
+   "amount_category": 0.4856124720896867,
+   "amount_user": 0.30730845325657113,
+   "merchant": -1.736120714884785,
+   "merchant_new": 1.7507125717321386
+  },
+  "merchants_per_user_median": 3.0,
+  "merchants_per_user_p95": 5.0,
+  "runtime_s": 0.28858399391174316
+ }
+]
